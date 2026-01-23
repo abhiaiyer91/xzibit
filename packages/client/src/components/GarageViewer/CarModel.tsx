@@ -9,6 +9,7 @@ import {
   updateMaterialFinish,
   createWheelMaterial,
 } from '../../materials/bodyMaterial';
+import { useKeyboardMovement } from '../../hooks/useKeyboardMovement';
 
 interface CarModelProps {
   scale?: number;
@@ -24,6 +25,7 @@ function getMaterialName(material: THREE.Material | THREE.Material[]): string {
 export function CarModel({ scale = 1 }: CarModelProps) {
   const { config, selectedModelId } = useCarConfigStore();
   const modelConfig = getModelById(selectedModelId) || AVAILABLE_MODELS[0];
+  const carPosition = useKeyboardMovement();
 
   const { scene } = useGLTF(modelConfig.path);
   const groupRef = useRef<THREE.Group>(null);
@@ -99,8 +101,10 @@ export function CarModel({ scale = 1 }: CarModelProps) {
   }, [config.wheelColor, wheelMaterial]);
 
   return (
-    <group ref={groupRef} scale={scale}>
-      <primitive object={scene} />
+    <group position={[carPosition.x, 0, carPosition.z]}>
+      <group ref={groupRef} scale={scale}>
+        <primitive object={scene} />
+      </group>
     </group>
   );
 }

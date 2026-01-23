@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useModelGeneration } from '../../hooks/useModelGeneration';
 import { useCarConfigStore } from '../../stores/carConfigStore';
+import { ModelPreview } from './ModelPreview';
 
 interface GenerateModelPanelProps {
   onClose: () => void;
@@ -9,7 +10,7 @@ interface GenerateModelPanelProps {
 export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
   const [prompt, setPrompt] = useState('');
   const [modelName, setModelName] = useState('');
-  const { startGeneration, saveModel, reset, progress, status, error, isGenerating, isComplete, stageLabel, suggestedName } =
+  const { startGeneration, saveModel, reset, progress, status, error, isGenerating, isComplete, stageLabel, suggestedName, modelUrl } =
     useModelGeneration();
   const { setSelectedModelId, addGeneratedModel } = useCarConfigStore();
 
@@ -52,7 +53,7 @@ export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-garage-card border border-white/10 rounded-2xl p-6 w-full max-w-lg mx-4">
+      <div className={`bg-garage-card border border-white/10 rounded-2xl p-6 w-full mx-4 ${isComplete ? 'max-w-xl' : 'max-w-lg'}`}>
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-semibold text-white">Generate 3D Model</h2>
@@ -138,16 +139,16 @@ export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
         {isComplete && (
           <div className="space-y-4">
             <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/20 mb-4">
-                <svg className="w-8 h-8 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
               <h3 className="text-white font-medium mb-2">Model Generated!</h3>
-              <p className="text-white/60 text-sm">
-                Give your creation a name to add it to your garage.
+              <p className="text-white/60 text-sm mb-4">
+                Preview your creation below. Drag to rotate.
               </p>
             </div>
+
+            {/* 3D Model Preview */}
+            {modelUrl && (
+              <ModelPreview modelUrl={modelUrl} />
+            )}
 
             <div>
               <label className="block text-sm text-white/60 mb-2">

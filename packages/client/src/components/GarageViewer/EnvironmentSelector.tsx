@@ -9,21 +9,21 @@ export function EnvironmentSelector() {
   const selectedEnv = getEnvironmentById(selectedEnvironmentId);
 
   return (
-    <div className="absolute top-4 right-4 z-10">
+    <div className="absolute top-4 right-4 z-10 max-w-[calc(50vw-2rem)] sm:max-w-none">
       <div className="relative">
         {/* Trigger Button */}
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-3 bg-black/50 backdrop-blur-xl border border-white/10 rounded-xl px-4 py-3 hover:bg-black/60 transition-all"
+          className="flex items-center gap-2 sm:gap-3 bg-black/50 backdrop-blur-xl border border-white/10 rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 min-h-[44px] hover:bg-black/60 transition-all"
         >
-          <div className="text-left">
+          <div className="text-left min-w-0">
             <div className="text-[10px] text-white/40 uppercase tracking-wider font-medium">
               Environment
             </div>
-            <div className="text-sm text-white font-medium">{selectedEnv?.name}</div>
+            <div className="text-xs sm:text-sm text-white font-medium truncate">{selectedEnv?.name}</div>
           </div>
           <svg
-            className={`w-4 h-4 text-white/40 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            className={`w-4 h-4 text-white/40 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -39,7 +39,7 @@ export function EnvironmentSelector() {
             <div className="fixed inset-0" onClick={() => setIsOpen(false)} />
 
             {/* Menu */}
-            <div className="absolute top-full right-0 mt-2 min-w-[180px] bg-black/80 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-2xl">
+            <div className="absolute top-full right-0 mt-2 min-w-[140px] sm:min-w-[180px] max-h-[60vh] bg-black/80 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-2xl">
               <div className="py-1">
                 {AVAILABLE_ENVIRONMENTS.map((env) => (
                   <button
@@ -48,7 +48,7 @@ export function EnvironmentSelector() {
                       setSelectedEnvironmentId(env.id);
                       setIsOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors ${
+                    className={`w-full text-left px-4 py-2.5 min-h-[44px] flex items-center justify-between hover:bg-white/5 transition-colors ${
                       selectedEnvironmentId === env.id ? 'bg-white/10' : ''
                     }`}
                   >

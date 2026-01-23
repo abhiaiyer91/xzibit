@@ -10,6 +10,9 @@ import {
   createWheelMaterial,
 } from '../../materials/bodyMaterial';
 
+// Draco decoder for compressed GLB models
+const DRACO_DECODER_PATH = 'https://www.gstatic.com/draco/versioned/decoders/1.5.6/';
+
 interface CarModelProps {
   scale?: number;
 }
@@ -28,7 +31,8 @@ export function CarModel({ scale = 1 }: CarModelProps) {
   const generatedModel = generatedModels.find((m) => m.id === selectedModelId);
   const modelConfig = generatedModel || getModelById(selectedModelId) || AVAILABLE_MODELS[0];
 
-  const { scene } = useGLTF(modelConfig.path);
+  // Load model with Draco decoder support for compressed models
+  const { scene } = useGLTF(modelConfig.path, DRACO_DECODER_PATH);
   const groupRef = useRef<THREE.Group>(null);
   const bodyMeshesRef = useRef<THREE.Mesh[]>([]);
   const wheelMeshesRef = useRef<THREE.Mesh[]>([]);
@@ -128,7 +132,5 @@ export function CarModel({ scale = 1 }: CarModelProps) {
   );
 }
 
-// Preload all models
-AVAILABLE_MODELS.forEach((model) => {
-  useGLTF.preload(model.path);
-});
+// Note: Bulk preloading removed for lazy loading optimization.
+// Models are now preloaded on hover in ModelSelector for faster switching.

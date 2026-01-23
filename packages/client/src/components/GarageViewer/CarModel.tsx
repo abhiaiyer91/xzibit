@@ -13,6 +13,21 @@ import {
 // Draco decoder for compressed GLB models
 const DRACO_DECODER_PATH = 'https://www.gstatic.com/draco/versioned/decoders/1.5.6/';
 
+// Convert external storage URLs to proxy URLs to avoid CORS/403 issues
+function getProxiedModelPath(path: string): string {
+  // Check if this is an external storage URL that needs proxying
+  if (path.includes('storage.railway.app') || path.includes('r2.cloudflarestorage')) {
+    // Extract the model ID and filename from the URL
+    // URL format: https://storage.railway.app/bucket/generated/modelId/model.glb
+    const match = path.match(/generated\/(generated_[^/]+)\/(.+)$/);
+    if (match) {
+      const [, modelId, filename] = match;
+      return `/api/generate/models/${modelId}/${filename}`;
+    }
+  }
+  return path;
+}
+
 interface CarModelProps {
   scale?: number;
 }
@@ -31,8 +46,11 @@ export function CarModel({ scale = 1 }: CarModelProps) {
   const generatedModel = generatedModels.find((m) => m.id === selectedModelId);
   const modelConfig = generatedModel || getModelById(selectedModelId) || AVAILABLE_MODELS[0];
 
+  // Get proxied path for external storage URLs
+  const modelPath = getProxiedModelPath(modelConfig.path);
+
   // Load model with Draco decoder support for compressed models
-  const { scene } = useGLTF(modelConfig.path, DRACO_DECODER_PATH);
+  const { scene } = useGLTF(modelPath, DRACO_DECODER_PATH);
   const groupRef = useRef<THREE.Group>(null);
   const bodyMeshesRef = useRef<THREE.Mesh[]>([]);
   const wheelMeshesRef = useRef<THREE.Mesh[]>([]);

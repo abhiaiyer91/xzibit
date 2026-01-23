@@ -94,14 +94,16 @@ generate.post('/:taskId/save', async (c) => {
     // Download the model
     const modelData = await meshyClient.downloadModel(status.model_urls.glb);
 
-    // Generate model ID from name
-    const modelId = body.name
+    // Generate model ID with consistent prefix for grouping
+    const slugifiedName = body.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_|_$/g, '') + '_' + Date.now();
+      .replace(/^_|_$/g, '');
+    const shortTimestamp = Date.now().toString(36); // Base36 for shorter ID
+    const modelId = `generated_${slugifiedName}_${shortTimestamp}`;
 
-    // Save to client's public models directory
-    const modelsDir = path.resolve(__dirname, '../../../client/public/models', modelId);
+    // Save to client's public models directory (in generated/ subfolder)
+    const modelsDir = path.resolve(__dirname, '../../../client/public/models/generated', modelId);
     await fs.mkdir(modelsDir, { recursive: true });
 
     const modelPath = path.join(modelsDir, 'model.glb');
@@ -113,10 +115,10 @@ generate.post('/:taskId/save', async (c) => {
     const modelConfig = {
       id: modelId,
       name: body.name,
-      path: `/models/${modelId}/model.glb`,
+      path: `/models/generated/${modelId}/model.glb`,
       paintMaterials: ['material'], // Generic - user may need to customize
       wheelMaterials: [],
-      make: body.make || 'ai-generated',
+      make: 'AI Generated',
       isGenerated: true,
     };
 

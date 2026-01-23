@@ -125,13 +125,16 @@ generate.post('/workflow/:runId/save', async (c) => {
 
     // Upload to storage
     console.log('[Workflow] Uploading to storage:', modelId);
-    const modelUrl = await storage.uploadModel(modelData, `${modelId}/model.glb`);
-    console.log('[Workflow] Model uploaded to:', modelUrl);
+    await storage.uploadModel(modelData, `${modelId}/model.glb`);
+    console.log('[Workflow] Model uploaded:', modelId);
+
+    // Return proxy URL to avoid CORS/access issues
+    const proxyPath = `/api/generate/models/${modelId}/model.glb`;
 
     const modelConfig = {
       id: modelId,
       name,
-      path: modelUrl,
+      path: proxyPath,
       paintMaterials: [],
       wheelMaterials: [],
       make: 'AI Generated',
@@ -179,6 +182,30 @@ generate.get('/workflow/:runId/preview', async (c) => {
     });
   } catch (error) {
     console.error('[Workflow] Preview proxy error:', error);
+    return c.json({ error: 'Failed to fetch model' }, 500);
+  }
+});
+
+// Proxy stored models (to bypass storage access issues)
+generate.get('/models/:modelId/*', async (c) => {
+  try {
+    const modelId = c.req.param('modelId');
+    const path = c.req.path.replace(`/api/generate/models/${modelId}/`, '');
+    const key = `generated/${modelId}/${path}`;
+
+    console.log('[Storage] Proxying model:', key);
+
+    const modelData = await storage.getModel(key);
+
+    return new Response(modelData, {
+      headers: {
+        'Content-Type': 'model/gltf-binary',
+        'Cache-Control': 'public, max-age=86400', // Cache for 24 hours
+        'Access-Control-Allow-Origin': '*',
+      },
+    });
+  } catch (error) {
+    console.error('[Storage] Proxy error:', error);
     return c.json({ error: 'Failed to fetch model' }, 500);
   }
 });

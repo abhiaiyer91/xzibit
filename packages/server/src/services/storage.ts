@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 
 const STORAGE_ENDPOINT = process.env.STORAGE_ENDPOINT;
 const STORAGE_BUCKET = process.env.STORAGE_BUCKET;
@@ -44,6 +44,7 @@ export async function uploadModel(data: ArrayBuffer, key: string): Promise<strin
     Key: `generated/${key}`,
     Body: Buffer.from(data),
     ContentType: 'model/gltf-binary',
+    ACL: 'public-read',
   });
 
   await client.send(command);
@@ -53,7 +54,43 @@ export async function uploadModel(data: ArrayBuffer, key: string): Promise<strin
   return `${publicBase}/${STORAGE_BUCKET}/generated/${key}`;
 }
 
+export async function getModel(key: string): Promise<ArrayBuffer> {
+  if (!STORAGE_BUCKET) {
+    throw new Error('STORAGE_BUCKET not configured');
+  }
+
+  const client = getS3Client();
+
+  const command = new GetObjectCommand({
+    Bucket: STORAGE_BUCKET,
+    Key: key,
+  });
+
+  const response = await client.send(command);
+
+  if (!response.Body) {
+    throw new Error('No body in response');
+  }
+
+  // Convert stream to ArrayBuffer
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of response.Body as AsyncIterable<Uint8Array>) {
+    chunks.push(chunk);
+  }
+
+  const totalLength = chunks.reduce((acc, chunk) => acc + chunk.length, 0);
+  const result = new Uint8Array(totalLength);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.length;
+  }
+
+  return result.buffer;
+}
+
 export const storage = {
   uploadModel,
+  getModel,
   isStorageConfigured,
 };

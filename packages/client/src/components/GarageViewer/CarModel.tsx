@@ -92,10 +92,25 @@ export function CarModel({ scale = 1 }: CarModelProps) {
 
         if (matchesPaint) {
           bodyMeshes.push(child);
-          child.material = bodyMaterial;
+          // Check if original material has a texture (AI-generated models)
+          const origMat = child.material as THREE.MeshStandardMaterial;
+          if (origMat.map) {
+            // Tint mode: keep texture, just update color
+            origMat.color.set(config.bodyColor);
+            origMat.needsUpdate = true;
+          } else {
+            // Replace mode: simple paint material
+            child.material = bodyMaterial;
+          }
         } else if (matchesWheel) {
           wheelMeshes.push(child);
-          child.material = wheelMaterial;
+          const origMat = child.material as THREE.MeshStandardMaterial;
+          if (origMat.map) {
+            origMat.color.set(config.wheelColor);
+            origMat.needsUpdate = true;
+          } else {
+            child.material = wheelMaterial;
+          }
         }
       }
     });
@@ -131,6 +146,14 @@ export function CarModel({ scale = 1 }: CarModelProps) {
   // Update body color
   useEffect(() => {
     updateMaterialColor(bodyMaterial, config.bodyColor);
+    // Also update tinted textured materials
+    bodyMeshesRef.current.forEach((mesh) => {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      if (mat.map) {
+        mat.color.set(config.bodyColor);
+        mat.needsUpdate = true;
+      }
+    });
   }, [config.bodyColor, bodyMaterial]);
 
   // Update body finish
@@ -141,6 +164,14 @@ export function CarModel({ scale = 1 }: CarModelProps) {
   // Update wheel color
   useEffect(() => {
     updateMaterialColor(wheelMaterial, config.wheelColor);
+    // Also update tinted textured materials
+    wheelMeshesRef.current.forEach((mesh) => {
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      if (mat.map) {
+        mat.color.set(config.wheelColor);
+        mat.needsUpdate = true;
+      }
+    });
   }, [config.wheelColor, wheelMaterial]);
 
   return (

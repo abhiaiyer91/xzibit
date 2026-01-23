@@ -11,6 +11,7 @@
     "clean": "rm -rf dist node_modules"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.71.2",
     "@aws-sdk/client-s3": "^3.974.0",
     "@hono/node-server": "^1.13.0",
     "@mastra/core": "latest",

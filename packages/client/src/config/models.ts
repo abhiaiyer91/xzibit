@@ -91,6 +91,34 @@ export const CAR_DIRECTORY: MakeConfig[] = [
     ],
   },
   {
+    id: 'rolls-royce',
+    name: 'Rolls-Royce',
+    models: [
+      {
+        id: 'rolls_royce_phantom',
+        name: 'Phantom',
+        path: '/models/rolls_royce_phantom/scene.glb',
+        // Body: main chassis + panels + bumpers
+        paintMaterials: [
+          'Material_tripo_part_7',  // Main body (largest)
+          'Material_tripo_part_5',  // Side panel
+          'Material_tripo_part_6',  // Undercarriage/trim
+          'Material_tripo_part_0',  // Front grille/bumper
+          'Material_tripo_part_13', // Rear bumper
+          'Material_tripo_part_9',  // Roof/upper body
+        ],
+        // Wheels: 4 corners at low Y position
+        wheelMaterials: [
+          'Material_tripo_part_2',   // Front-right wheel
+          'Material_tripo_part_3',   // Front-left wheel
+          'Material_tripo_part_10',  // Rear-left wheel
+          'Material_tripo_part_11',  // Rear-right wheel
+        ],
+        // Not colored (keep original): windows (4,8,9), lights (0,1,12,13)
+      },
+    ],
+  },
+  {
     id: 'ai-generated',
     name: 'AI Generated',
     models: [

@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Suspense, ReactNode } from 'react';
 import { LoadingFallback } from './LoadingFallback';
+import * as THREE from 'three';
 
 interface GarageViewerProps {
   children?: ReactNode;
@@ -20,12 +21,14 @@ export function GarageViewer({ children }: GarageViewerProps) {
       <Canvas
         camera={DEFAULT_CAMERA}
         dpr={[1, 2]}
-        gl={{ antialias: true }}
+        gl={{
+          antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.0,
+        }}
         shadows
         style={{ background: '#0a0a0a' }}
       >
-        <color attach="background" args={['#0a0a0a']} />
-
         <Suspense fallback={<LoadingFallback />}>
           {children}
         </Suspense>

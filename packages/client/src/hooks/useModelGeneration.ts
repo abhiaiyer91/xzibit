@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 
-type GenerationStage = 'idle' | 'enhancing' | 'preview' | 'refining' | 'complete' | 'failed';
+type GenerationStage = 'idle' | 'enhancing' | 'generating' | 'segmenting' | 'complete' | 'failed';
 
 interface GenerationStatus {
   runId: string | null;
@@ -24,8 +24,8 @@ interface GeneratedModelConfig {
 const STAGE_LABELS: Record<GenerationStage, string> = {
   idle: '',
   enhancing: 'AI enhancing your prompt...',
-  preview: 'Creating 3D shape...',
-  refining: 'Adding textures & materials...',
+  generating: 'Creating 3D model...',
+  segmenting: 'Segmenting into parts...',
   complete: 'Complete!',
   failed: 'Failed',
 };
@@ -72,7 +72,7 @@ export function useModelGeneration() {
       }));
 
       if (data.status === 'succeeded') {
-        // Use proxy URL to avoid CORS issues with Meshy CDN
+        // Use proxy URL to avoid CORS issues with Tripo CDN
         const proxyUrl = `/api/generate/workflow/${runId}/preview`;
         setGenerationStatus((prev) => ({
           ...prev,
@@ -192,7 +192,7 @@ export function useModelGeneration() {
     saveModel,
     reset,
     stageLabel,
-    isGenerating: ['enhancing', 'preview', 'refining'].includes(generationStatus.stage),
+    isGenerating: ['enhancing', 'generating', 'segmenting'].includes(generationStatus.stage),
     isComplete: generationStatus.stage === 'complete',
     hasFailed: generationStatus.stage === 'failed',
   };

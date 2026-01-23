@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { meshyClient } from '../services/meshyClient';
+import { tripoClient } from '../services/tripoClient';
 import { storage } from '../services/storage';
 import { runModelGeneration, type ModelGenerationResult } from '../workflows/modelGeneration';
 
@@ -18,11 +18,16 @@ interface WorkflowRun {
   id: string;
   prompt: string;
   status: 'running' | 'succeeded' | 'failed';
-  stage: 'enhancing' | 'preview' | 'refining' | 'complete';
+  stage: 'enhancing' | 'generating' | 'segmenting' | 'identifying' | 'complete';
   progress: number;
   result?: ModelGenerationResult;
   error?: string;
   startedAt: Date;
+  // Store Tripo task IDs for resumption
+  modelTaskId?: string;
+  modelUrl?: string;
+  segmentationTaskId?: string;
+  suggestedName?: string;
 }
 
 const workflowRuns = new Map<string, WorkflowRun>();
@@ -112,8 +117,8 @@ generate.post('/workflow/:runId/save', async (c) => {
 
     const name = body.name || run.result.suggestedName || 'Generated Model';
 
-    // Download the model from Meshy
-    const modelData = await meshyClient.downloadModel(run.result.modelUrl);
+    // Download the model from Tripo
+    const modelData = await tripoClient.downloadModel(run.result.modelUrl);
 
     // Generate model ID
     const slugifiedName = name
@@ -135,8 +140,8 @@ generate.post('/workflow/:runId/save', async (c) => {
       id: modelId,
       name,
       path: proxyPath,
-      paintMaterials: [],
-      wheelMaterials: [],
+      paintMaterials: run.result.paintMaterials || [],
+      wheelMaterials: run.result.wheelMaterials || [],
       make: 'AI Generated',
       isGenerated: true,
     };
@@ -170,8 +175,8 @@ generate.get('/workflow/:runId/preview', async (c) => {
 
     console.log('[Workflow] Proxying model preview for:', runId);
 
-    // Fetch the model from Meshy
-    const modelData = await meshyClient.downloadModel(run.result.modelUrl);
+    // Fetch the model from Tripo
+    const modelData = await tripoClient.downloadModel(run.result.modelUrl);
 
     // Return the model with proper content type
     return new Response(modelData, {
@@ -230,10 +235,10 @@ async function runWorkflowInBackground(runId: string, prompt: string) {
 
         if (currentRun.progress < 10) {
           currentRun.stage = 'enhancing';
-        } else if (currentRun.progress < 50) {
-          currentRun.stage = 'preview';
+        } else if (currentRun.progress < 60) {
+          currentRun.stage = 'generating';
         } else {
-          currentRun.stage = 'refining';
+          currentRun.stage = 'segmenting';
         }
       }
     }, 3000);

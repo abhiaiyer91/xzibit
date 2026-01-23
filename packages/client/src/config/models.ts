@@ -72,8 +72,21 @@ export const CAR_DIRECTORY: MakeConfig[] = [
         id: 'tesla_model',
         name: 'Model S',
         path: '/models/tesla_model/scene.gltf',
-        paintMaterials: ['material'],
-        wheelMaterials: ['color_m08'],
+        paintMaterials: ['matte__ff0f0', 'matte__994f4'],
+        wheelMaterials: ['matte__ff808'],
+      },
+    ],
+  },
+  {
+    id: 'tron',
+    name: 'Tron',
+    models: [
+      {
+        id: 'tron_tank',
+        name: 'Light Tank',
+        path: '/models/tron_tank/scene.gltf',
+        paintMaterials: ['__empty__'],
+        wheelMaterials: ['motion'],
       },
     ],
   },

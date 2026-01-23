@@ -6,21 +6,27 @@ export function GarageScene() {
   const { selectedEnvironmentId } = useCarConfigStore();
   const envConfig = getEnvironmentById(selectedEnvironmentId) || AVAILABLE_ENVIRONMENTS[0];
 
+  const floorSize = envConfig.showBackground ? 200 : 50;
+
   return (
     <group>
-      {/* Fog effect - fades floor edges into darkness */}
+      {/* Fog effect - blends floor into background */}
       <fog attach="fog" args={[envConfig.fogColor, envConfig.fogNear, envConfig.fogFar]} />
 
       {/* Environment map for reflections and optional background */}
-      <Environment preset={envConfig.preset} background={envConfig.showBackground} />
+      <Environment
+        preset={envConfig.preset}
+        background={envConfig.showBackground}
+        blur={envConfig.backgroundBlur}
+      />
 
       {/* Ambient light for base illumination */}
-      <ambientLight intensity={0.2} />
+      <ambientLight intensity={envConfig.showBackground ? 0.4 : 0.2} />
 
       {/* Key light - main illumination from front-right */}
       <directionalLight
         position={[5, 8, 5]}
-        intensity={1.2}
+        intensity={envConfig.showBackground ? 0.8 : 1.2}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -43,17 +49,17 @@ export function GarageScene() {
 
       {/* Reflective floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-        <planeGeometry args={[50, 50]} />
+        <planeGeometry args={[floorSize, floorSize]} />
         <MeshReflectorMaterial
           blur={[400, 100]}
           resolution={1024}
           mixBlur={1}
-          mixStrength={80}
-          roughness={0.7}
+          mixStrength={envConfig.showBackground ? 40 : 80}
+          roughness={envConfig.showBackground ? 0.85 : 0.7}
           depthScale={0}
-          color={envConfig.showBackground ? '#111111' : '#0a0a0a'}
-          metalness={0.8}
-          mirror={0.5}
+          color={envConfig.floorColor}
+          metalness={envConfig.showBackground ? 0.4 : 0.8}
+          mirror={envConfig.showBackground ? 0.3 : 0.5}
         />
       </mesh>
     </group>

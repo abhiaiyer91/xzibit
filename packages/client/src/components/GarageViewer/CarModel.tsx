@@ -54,10 +54,19 @@ export function CarModel({ scale = 1 }: CarModelProps) {
 
         const matName = getMaterialName(child.material).toLowerCase();
 
-        if (modelConfig.paintMaterials.some((p) => matName.includes(p.toLowerCase()))) {
+        const matchesPaint = modelConfig.paintMaterials.some((p) => {
+          if (p === '__empty__') return matName === '';
+          return matName.includes(p.toLowerCase());
+        });
+        const matchesWheel = modelConfig.wheelMaterials.some((p) => {
+          if (p === '__empty__') return matName === '';
+          return matName.includes(p.toLowerCase());
+        });
+
+        if (matchesPaint) {
           bodyMeshes.push(child);
           child.material = bodyMaterial;
-        } else if (modelConfig.wheelMaterials.some((p) => matName.includes(p.toLowerCase()))) {
+        } else if (matchesWheel) {
           wheelMeshes.push(child);
           child.material = wheelMaterial;
         }
@@ -80,6 +89,15 @@ export function CarModel({ scale = 1 }: CarModelProps) {
       console.log(`Model: ${modelConfig.name}`);
       console.log('Body meshes:', bodyMeshes.map((m) => m.name));
       console.log('Wheel meshes:', wheelMeshes.map((m) => m.name));
+
+      // Log all materials for debugging
+      const allMaterials = new Set<string>();
+      scene.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          allMaterials.add(getMaterialName(child.material));
+        }
+      });
+      console.log('All materials in model:', Array.from(allMaterials));
     }
   }, [scene, modelConfig, bodyMaterial, wheelMaterial]);
 

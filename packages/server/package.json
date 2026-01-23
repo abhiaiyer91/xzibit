@@ -11,11 +11,13 @@
     "clean": "rm -rf dist node_modules"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.974.0",
     "@hono/node-server": "^1.13.0",
     "@mastra/core": "latest",
     "@xzibit/shared": "workspace:*",
     "dotenv": "^17.2.3",
-    "hono": "^4.6.0"
+    "hono": "^4.6.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

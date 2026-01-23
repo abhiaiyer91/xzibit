@@ -1,12 +1,7 @@
 import { Hono } from 'hono';
 import { meshyClient } from '../services/meshyClient';
+import { storage } from '../services/storage';
 import { runModelGeneration, type ModelGenerationResult } from '../workflows/modelGeneration';
-import * as fs from 'fs/promises';
-import * as path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 interface GenerateRequestBody {
   prompt: string;
@@ -126,19 +121,37 @@ generate.post('/workflow/:runId/save', async (c) => {
     const shortTimestamp = Date.now().toString(36);
     const modelId = `generated_${slugifiedName}_${shortTimestamp}`;
 
-    // Save to client's public models directory
-    const modelsDir = path.resolve(__dirname, '../../../client/public/models/generated', modelId);
-    await fs.mkdir(modelsDir, { recursive: true });
+    // Upload to cloud storage or fallback to local
+    let modelUrl: string;
 
-    const modelPath = path.join(modelsDir, 'model.glb');
-    await fs.writeFile(modelPath, Buffer.from(modelData));
+    if (storage.isStorageConfigured()) {
+      console.log('[Workflow] Uploading to cloud storage:', modelId);
+      modelUrl = await storage.uploadModel(modelData, `${modelId}/model.glb`);
+      console.log('[Workflow] Model uploaded to:', modelUrl);
+    } else {
+      // Fallback to local storage for development
+      console.warn('[Workflow] Storage not configured, using local filesystem');
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const { fileURLToPath } = await import('url');
 
-    console.log('[Workflow] Model saved to:', modelPath);
+      const __filename = fileURLToPath(import.meta.url);
+      const __dirname = path.dirname(__filename);
+
+      const modelsDir = path.resolve(__dirname, '../../../client/public/models/generated', modelId);
+      await fs.mkdir(modelsDir, { recursive: true });
+
+      const localPath = path.join(modelsDir, 'model.glb');
+      await fs.writeFile(localPath, Buffer.from(modelData));
+
+      modelUrl = `/models/generated/${modelId}/model.glb`;
+      console.log('[Workflow] Model saved locally to:', localPath);
+    }
 
     const modelConfig = {
       id: modelId,
       name,
-      path: `/models/generated/${modelId}/model.glb`,
+      path: modelUrl,
       paintMaterials: ['__all__'],
       wheelMaterials: [],
       make: 'AI Generated',
@@ -321,18 +334,37 @@ generate.post('/:taskId/save', async (c) => {
     const shortTimestamp = Date.now().toString(36);
     const modelId = `generated_${slugifiedName}_${shortTimestamp}`;
 
-    const modelsDir = path.resolve(__dirname, '../../../client/public/models/generated', modelId);
-    await fs.mkdir(modelsDir, { recursive: true });
+    // Upload to cloud storage or fallback to local
+    let modelUrl: string;
 
-    const modelPath = path.join(modelsDir, 'model.glb');
-    await fs.writeFile(modelPath, Buffer.from(modelData));
+    if (storage.isStorageConfigured()) {
+      console.log('[Generate] Uploading to cloud storage:', modelId);
+      modelUrl = await storage.uploadModel(modelData, `${modelId}/model.glb`);
+      console.log('[Generate] Model uploaded to:', modelUrl);
+    } else {
+      // Fallback to local storage for development
+      console.warn('[Generate] Storage not configured, using local filesystem');
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      const { fileURLToPath } = await import('url');
 
-    console.log('[Generate] Model saved to:', modelPath);
+      const __filename = fileURLToPath(import.meta.url);
+      const __dirname = path.dirname(__filename);
+
+      const modelsDir = path.resolve(__dirname, '../../../client/public/models/generated', modelId);
+      await fs.mkdir(modelsDir, { recursive: true });
+
+      const localPath = path.join(modelsDir, 'model.glb');
+      await fs.writeFile(localPath, Buffer.from(modelData));
+
+      modelUrl = `/models/generated/${modelId}/model.glb`;
+      console.log('[Generate] Model saved locally to:', localPath);
+    }
 
     const modelConfig = {
       id: modelId,
       name: body.name,
-      path: `/models/generated/${modelId}/model.glb`,
+      path: modelUrl,
       paintMaterials: ['__all__'],
       wheelMaterials: [],
       make: 'AI Generated',

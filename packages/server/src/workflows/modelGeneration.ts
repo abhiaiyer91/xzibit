@@ -1,12 +1,33 @@
+import { createStep, createWorkflow } from '@mastra/core/workflows';
 import { Agent } from '@mastra/core/agent';
+import { z } from 'zod';
 import { meshyClient } from '../services/meshyClient';
 
+// Helper to extract JSON from potentially markdown-wrapped response
+function extractJSON(text: string): string {
+  // Remove markdown code blocks if present
+  const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (jsonMatch) {
+    return jsonMatch[1].trim();
+  }
+  return text.trim();
+}
+
 // Step 1: Enhance the user's prompt using AI
-async function enhancePrompt(userPrompt: string): Promise<{ enhancedPrompt: string; suggestedName: string }> {
-  const agent = new Agent({
-    id: 'prompt-enhancer',
-    name: 'prompt-enhancer',
-    instructions: `You are an expert at writing prompts for AI 3D model generation.
+const enhancePromptStep = createStep({
+  id: 'enhance-prompt',
+  inputSchema: z.object({
+    userPrompt: z.string(),
+  }),
+  outputSchema: z.object({
+    enhancedPrompt: z.string(),
+    suggestedName: z.string(),
+  }),
+  execute: async ({ inputData }) => {
+    const agent = new Agent({
+      id: 'prompt-enhancer',
+      name: 'prompt-enhancer',
+      instructions: `You are an expert at writing prompts for AI 3D model generation.
 
 Your task is to take a user's description of a vehicle and enhance it into a detailed, optimized prompt for text-to-3D generation.
 
@@ -20,107 +41,177 @@ Guidelines:
 
 Also suggest a short, catchy name for the model (2-4 words).
 
-Respond ONLY in this JSON format, no other text:
+IMPORTANT: Respond with ONLY raw JSON, no markdown, no code blocks:
 {"enhancedPrompt": "your enhanced prompt here", "suggestedName": "Model Name"}`,
-    model: 'anthropic/claude-haiku-4-5',
-  });
+      model: 'anthropic/claude-haiku-4-5',
+    });
 
-  console.log('[Workflow] Step 1: Enhancing prompt:', userPrompt.slice(0, 50) + '...');
+    console.log('[Workflow] Step 1: Enhancing prompt:', inputData.userPrompt.slice(0, 50) + '...');
 
-  try {
-    const response = await agent.generate([
-      { role: 'user', content: userPrompt },
-    ]);
+    try {
+      const response = await agent.generate([
+        { role: 'user', content: inputData.userPrompt },
+      ]);
 
-    const result = JSON.parse(response.text || '{}');
-    console.log('[Workflow] Enhanced to:', result.enhancedPrompt?.slice(0, 50) + '...');
+      const jsonText = extractJSON(response.text || '{}');
+      const result = JSON.parse(jsonText);
+      console.log('[Workflow] Enhanced to:', result.enhancedPrompt?.slice(0, 50) + '...');
 
-    return {
-      enhancedPrompt: result.enhancedPrompt || userPrompt,
-      suggestedName: result.suggestedName || 'Custom Model',
-    };
-  } catch (error) {
-    console.error('[Workflow] Prompt enhancement failed:', error);
-    return {
-      enhancedPrompt: userPrompt,
-      suggestedName: 'Custom Model',
-    };
-  }
-}
+      return {
+        enhancedPrompt: result.enhancedPrompt || inputData.userPrompt,
+        suggestedName: result.suggestedName || 'Custom Model',
+      };
+    } catch (error) {
+      console.error('[Workflow] Prompt enhancement failed:', error);
+      return {
+        enhancedPrompt: inputData.userPrompt,
+        suggestedName: 'Custom Model',
+      };
+    }
+  },
+});
 
 // Step 2: Create Meshy preview task
-async function createPreview(enhancedPrompt: string): Promise<string> {
-  console.log('[Workflow] Step 2: Creating preview task');
+const createPreviewStep = createStep({
+  id: 'create-preview',
+  inputSchema: z.object({
+    enhancedPrompt: z.string(),
+    suggestedName: z.string(),
+  }),
+  outputSchema: z.object({
+    previewTaskId: z.string(),
+    suggestedName: z.string(),
+  }),
+  execute: async ({ inputData }) => {
+    console.log('[Workflow] Step 2: Creating preview task');
 
-  const previewTaskId = await meshyClient.createPreviewTask({
-    prompt: enhancedPrompt,
-  });
+    const previewTaskId = await meshyClient.createPreviewTask({
+      prompt: inputData.enhancedPrompt,
+    });
 
-  return previewTaskId;
-}
+    return {
+      previewTaskId,
+      suggestedName: inputData.suggestedName,
+    };
+  },
+});
 
 // Step 3: Poll preview until complete
-async function waitForPreview(previewTaskId: string): Promise<void> {
-  console.log('[Workflow] Step 3: Waiting for preview:', previewTaskId);
+const pollPreviewStep = createStep({
+  id: 'poll-preview',
+  inputSchema: z.object({
+    previewTaskId: z.string(),
+    suggestedName: z.string(),
+  }),
+  outputSchema: z.object({
+    previewTaskId: z.string(),
+    suggestedName: z.string(),
+  }),
+  execute: async ({ inputData }) => {
+    console.log('[Workflow] Step 3: Waiting for preview:', inputData.previewTaskId);
 
-  await meshyClient.pollUntilComplete(previewTaskId);
-}
+    await meshyClient.pollUntilComplete(inputData.previewTaskId);
+
+    return {
+      previewTaskId: inputData.previewTaskId,
+      suggestedName: inputData.suggestedName,
+    };
+  },
+});
 
 // Step 4: Create refine task
-async function createRefine(previewTaskId: string): Promise<string> {
-  console.log('[Workflow] Step 4: Creating refine task for:', previewTaskId);
+const createRefineStep = createStep({
+  id: 'create-refine',
+  inputSchema: z.object({
+    previewTaskId: z.string(),
+    suggestedName: z.string(),
+  }),
+  outputSchema: z.object({
+    refineTaskId: z.string(),
+    suggestedName: z.string(),
+  }),
+  execute: async ({ inputData }) => {
+    console.log('[Workflow] Step 4: Creating refine task for:', inputData.previewTaskId);
 
-  const refineTaskId = await meshyClient.createRefineTask({
-    previewTaskId,
-    enablePbr: true,
-  });
+    const refineTaskId = await meshyClient.createRefineTask({
+      previewTaskId: inputData.previewTaskId,
+      enablePbr: true,
+    });
 
-  return refineTaskId;
-}
+    return {
+      refineTaskId,
+      suggestedName: inputData.suggestedName,
+    };
+  },
+});
 
 // Step 5: Poll refine until complete and get model URL
-async function waitForRefine(refineTaskId: string): Promise<string> {
-  console.log('[Workflow] Step 5: Waiting for refine:', refineTaskId);
+const pollRefineStep = createStep({
+  id: 'poll-refine',
+  inputSchema: z.object({
+    refineTaskId: z.string(),
+    suggestedName: z.string(),
+  }),
+  outputSchema: z.object({
+    refineTaskId: z.string(),
+    modelUrl: z.string(),
+    suggestedName: z.string(),
+  }),
+  execute: async ({ inputData }) => {
+    console.log('[Workflow] Step 5: Waiting for refine:', inputData.refineTaskId);
 
-  const result = await meshyClient.pollUntilComplete(refineTaskId);
+    const result = await meshyClient.pollUntilComplete(inputData.refineTaskId);
 
-  if (!result.model_urls?.glb) {
-    throw new Error('No GLB model URL in result');
-  }
+    if (!result.model_urls?.glb) {
+      throw new Error('No GLB model URL in result');
+    }
 
-  return result.model_urls.glb;
-}
+    return {
+      refineTaskId: inputData.refineTaskId,
+      modelUrl: result.model_urls.glb,
+      suggestedName: inputData.suggestedName,
+    };
+  },
+});
 
-// Main workflow function that orchestrates all steps
+// Compose the workflow
+export const modelGenerationWorkflow = createWorkflow({
+  id: 'model-generation',
+  inputSchema: z.object({
+    userPrompt: z.string(),
+  }),
+  outputSchema: z.object({
+    refineTaskId: z.string(),
+    modelUrl: z.string(),
+    suggestedName: z.string(),
+  }),
+})
+  .then(enhancePromptStep)
+  .then(createPreviewStep)
+  .then(pollPreviewStep)
+  .then(createRefineStep)
+  .then(pollRefineStep)
+  .commit();
+
+// Result type for the workflow
 export interface ModelGenerationResult {
   refineTaskId: string;
   modelUrl: string;
   suggestedName: string;
 }
 
+// Helper to run the workflow
 export async function runModelGeneration(userPrompt: string): Promise<ModelGenerationResult> {
   console.log('[Workflow] Starting model generation for:', userPrompt.slice(0, 50) + '...');
 
-  // Step 1: Enhance prompt with AI
-  const { enhancedPrompt, suggestedName } = await enhancePrompt(userPrompt);
+  const run = await modelGenerationWorkflow.createRun();
+  const result = await run.start({
+    inputData: { userPrompt },
+  });
 
-  // Step 2: Create preview task
-  const previewTaskId = await createPreview(enhancedPrompt);
+  if (result.status === 'success' && result.result) {
+    return result.result as ModelGenerationResult;
+  }
 
-  // Step 3: Wait for preview to complete
-  await waitForPreview(previewTaskId);
-
-  // Step 4: Create refine task
-  const refineTaskId = await createRefine(previewTaskId);
-
-  // Step 5: Wait for refine to complete
-  const modelUrl = await waitForRefine(refineTaskId);
-
-  console.log('[Workflow] Model generation complete!');
-
-  return {
-    refineTaskId,
-    modelUrl,
-    suggestedName,
-  };
+  throw new Error(`Workflow failed: ${result.status}`);
 }

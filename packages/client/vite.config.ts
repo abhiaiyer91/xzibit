@@ -11,6 +11,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    allowedHosts: ['xzibitclient-production.up.railway.app'],
     proxy: {
       '/api': {
         target: 'http://localhost:3001',

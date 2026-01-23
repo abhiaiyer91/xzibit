@@ -1,0 +1,25 @@
+{
+  "name": "@xzibit/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "lint": "eslint .",
+    "clean": "rm -rf dist node_modules"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.0",
+    "@mastra/core": "latest",
+    "@xzibit/shared": "workspace:*",
+    "dotenv": "^17.2.3",
+    "hono": "^4.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "~5.6.2"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "xzibit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered car design studio",
+  "scripts": {
+    "dev": "concurrently -n client,server -c blue,green \"pnpm dev:client\" \"pnpm dev:server\"",
+    "dev:client": "pnpm --filter @xzibit/client dev",
+    "dev:server": "pnpm --filter @xzibit/server dev",
+    "build": "pnpm --filter @xzibit/shared build && pnpm run --parallel --filter=!@xzibit/shared build",
+    "build:client": "pnpm --filter @xzibit/client build",
+    "build:server": "pnpm --filter @xzibit/server build",
+    "build:shared": "pnpm --filter @xzibit/shared build",
+    "lint": "eslint packages/*/src --ext .ts,.tsx",
+    "format": "prettier --write \"packages/*/src/**/*.{ts,tsx}\"",
+    "clean": "pnpm -r exec rm -rf dist node_modules && rm -rf node_modules"
+  },
+  "keywords": [
+    "car",
+    "design",
+    "ai",
+    "3d",
+    "customization"
+  ],
+  "author": "",
+  "license": "MIT",
+  "packageManager": "pnpm@9.0.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "concurrently": "^9.0.0",
+    "esbuild": "^0.27.2",
+    "eslint": "^8.57.0",
+    "eslint-plugin-react": "^7.35.0",
+    "eslint-plugin-react-hooks": "^4.6.2",
+    "prettier": "^3.3.0"
+  }
+}

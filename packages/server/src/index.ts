@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { serve } from '@hono/node-server';
 import health from './routes/health';
 import chat from './routes/chat';
+import generate from './routes/generate';
 
 const app = new Hono();
 
@@ -14,6 +15,7 @@ app.use('/*', cors({
 
 app.route('/health', health);
 app.route('/api/chat', chat);
+app.route('/api/generate', generate);
 
 app.get('/', (c) => {
   return c.json({ message: 'Xzibit API' });

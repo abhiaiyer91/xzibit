@@ -7,9 +7,15 @@ interface ChatRequestBody {
   currentConfig?: CarConfig;
 }
 
+interface GenerateModelRequest {
+  prompt: string;
+  suggestedName: string;
+}
+
 interface ChatResponseBody {
   message: string;
   configChanges: Partial<CarConfig> | null;
+  generateModel: GenerateModelRequest | null;
 }
 
 const chat = new Hono();
@@ -29,10 +35,12 @@ chat.post('/', async (c) => {
 
     console.log('[Chat] Agent response:', result.message.slice(0, 100) + '...');
     console.log('[Chat] Config changes:', result.configChanges);
+    console.log('[Chat] Generate model:', result.generateModel);
 
     const response: ChatResponseBody = {
       message: result.message,
       configChanges: result.configChanges,
+      generateModel: result.generateModel,
     };
 
     return c.json(response);

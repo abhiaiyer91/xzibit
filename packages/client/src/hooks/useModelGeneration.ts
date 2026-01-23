@@ -1,11 +1,16 @@
 import { useState, useCallback, useRef } from 'react';
 
+type GenerationStage = 'idle' | 'preview' | 'refining' | 'succeeded' | 'failed';
+
 interface GenerationStatus {
-  taskId: string | null;
-  status: 'idle' | 'generating' | 'succeeded' | 'failed';
+  previewTaskId: string | null;
+  refineTaskId: string | null;
+  stage: GenerationStage;
   progress: number;
   modelUrl: string | null;
   error: string | null;
+  suggestedName: string | null;
+  enhancedPrompt: string | null;
 }
 
 interface GeneratedModelConfig {
@@ -20,11 +25,14 @@ interface GeneratedModelConfig {
 
 export function useModelGeneration() {
   const [generationStatus, setGenerationStatus] = useState<GenerationStatus>({
-    taskId: null,
-    status: 'idle',
+    previewTaskId: null,
+    refineTaskId: null,
+    stage: 'idle',
     progress: 0,
     modelUrl: null,
     error: null,
+    suggestedName: null,
+    enhancedPrompt: null,
   });
 
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -36,55 +44,147 @@ export function useModelGeneration() {
     }
   }, []);
 
-  const pollStatus = useCallback(async (taskId: string) => {
+  const startRefine = useCallback(async (previewTaskId: string) => {
     try {
-      const response = await fetch(`/api/generate/${taskId}`);
+      console.log('[Generation] Starting refine for:', previewTaskId);
+
+      const response = await fetch(`/api/generate/${previewTaskId}/refine`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
       const data = await response.json();
 
       if (data.error) {
         setGenerationStatus((prev) => ({
           ...prev,
-          status: 'failed',
+          stage: 'failed',
+          error: data.error,
+        }));
+        return null;
+      }
+
+      setGenerationStatus((prev) => ({
+        ...prev,
+        refineTaskId: data.refineTaskId,
+        stage: 'refining',
+        progress: 0,
+      }));
+
+      return data.refineTaskId;
+    } catch (error) {
+      console.error('[Generation] Refine start error:', error);
+      setGenerationStatus((prev) => ({
+        ...prev,
+        stage: 'failed',
+        error: 'Failed to start refine',
+      }));
+      return null;
+    }
+  }, []);
+
+  const pollRefineStatus = useCallback(async (refineTaskId: string) => {
+    try {
+      const response = await fetch(`/api/generate/${refineTaskId}`);
+      const data = await response.json();
+
+      if (data.error) {
+        setGenerationStatus((prev) => ({
+          ...prev,
+          stage: 'failed',
           error: data.error,
         }));
         stopPolling();
         return;
       }
 
+      // Progress for refine stage (50-100%)
+      const adjustedProgress = 50 + Math.floor(data.progress / 2);
       setGenerationStatus((prev) => ({
         ...prev,
-        progress: data.progress,
+        progress: adjustedProgress,
         modelUrl: data.modelUrl,
       }));
 
       if (data.status === 'succeeded') {
         setGenerationStatus((prev) => ({
           ...prev,
-          status: 'succeeded',
+          stage: 'succeeded',
+          progress: 100,
           modelUrl: data.modelUrl,
         }));
         stopPolling();
       } else if (data.status === 'failed') {
         setGenerationStatus((prev) => ({
           ...prev,
-          status: 'failed',
-          error: data.error || 'Generation failed',
+          stage: 'failed',
+          error: data.error || 'Refine failed',
         }));
         stopPolling();
       }
     } catch (error) {
-      console.error('[Generation] Polling error:', error);
+      console.error('[Generation] Refine polling error:', error);
     }
   }, [stopPolling]);
+
+  const pollPreviewStatus = useCallback(async (previewTaskId: string) => {
+    try {
+      const response = await fetch(`/api/generate/${previewTaskId}`);
+      const data = await response.json();
+
+      if (data.error) {
+        setGenerationStatus((prev) => ({
+          ...prev,
+          stage: 'failed',
+          error: data.error,
+        }));
+        stopPolling();
+        return;
+      }
+
+      // Progress for preview stage (0-50%)
+      const adjustedProgress = Math.floor(data.progress / 2);
+      setGenerationStatus((prev) => ({
+        ...prev,
+        progress: adjustedProgress,
+      }));
+
+      if (data.status === 'succeeded') {
+        // Preview complete, start refine
+        stopPolling();
+
+        const refineTaskId = await startRefine(previewTaskId);
+        if (refineTaskId) {
+          // Start polling refine status
+          pollingRef.current = setInterval(() => {
+            pollRefineStatus(refineTaskId);
+          }, 3000);
+          pollRefineStatus(refineTaskId);
+        }
+      } else if (data.status === 'failed') {
+        setGenerationStatus((prev) => ({
+          ...prev,
+          stage: 'failed',
+          error: data.error || 'Preview generation failed',
+        }));
+        stopPolling();
+      }
+    } catch (error) {
+      console.error('[Generation] Preview polling error:', error);
+    }
+  }, [stopPolling, startRefine, pollRefineStatus]);
 
   const startGeneration = useCallback(async (prompt: string) => {
     try {
       setGenerationStatus({
-        taskId: null,
-        status: 'generating',
+        previewTaskId: null,
+        refineTaskId: null,
+        stage: 'preview',
         progress: 0,
         modelUrl: null,
         error: null,
+        suggestedName: null,
+        enhancedPrompt: null,
       });
 
       const response = await fetch('/api/generate', {
@@ -98,7 +198,7 @@ export function useModelGeneration() {
       if (data.error) {
         setGenerationStatus((prev) => ({
           ...prev,
-          status: 'failed',
+          stage: 'failed',
           error: data.error,
         }));
         return;
@@ -106,31 +206,35 @@ export function useModelGeneration() {
 
       setGenerationStatus((prev) => ({
         ...prev,
-        taskId: data.taskId,
+        previewTaskId: data.taskId,
+        suggestedName: data.suggestedName || null,
+        enhancedPrompt: data.enhancedPrompt || null,
       }));
 
-      // Start polling for status
+      // Start polling for preview status
       pollingRef.current = setInterval(() => {
-        pollStatus(data.taskId);
+        pollPreviewStatus(data.taskId);
       }, 3000);
 
       // Initial poll
-      pollStatus(data.taskId);
+      pollPreviewStatus(data.taskId);
     } catch (error) {
       console.error('[Generation] Start error:', error);
       setGenerationStatus((prev) => ({
         ...prev,
-        status: 'failed',
+        stage: 'failed',
         error: 'Failed to start generation',
       }));
     }
-  }, [pollStatus]);
+  }, [pollPreviewStatus]);
 
   const saveModel = useCallback(async (name: string): Promise<GeneratedModelConfig | null> => {
-    if (!generationStatus.taskId) return null;
+    // Use refine task ID if available, otherwise preview
+    const taskId = generationStatus.refineTaskId || generationStatus.previewTaskId;
+    if (!taskId) return null;
 
     try {
-      const response = await fetch(`/api/generate/${generationStatus.taskId}/save`, {
+      const response = await fetch(`/api/generate/${taskId}/save`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, make: 'AI Generated' }),
@@ -148,26 +252,39 @@ export function useModelGeneration() {
       console.error('[Generation] Save error:', error);
       return null;
     }
-  }, [generationStatus.taskId]);
+  }, [generationStatus.refineTaskId, generationStatus.previewTaskId]);
 
   const reset = useCallback(() => {
     stopPolling();
     setGenerationStatus({
-      taskId: null,
-      status: 'idle',
+      previewTaskId: null,
+      refineTaskId: null,
+      stage: 'idle',
       progress: 0,
       modelUrl: null,
       error: null,
+      suggestedName: null,
+      enhancedPrompt: null,
     });
   }, [stopPolling]);
 
+  // Compute stage label for UI
+  const stageLabel = generationStatus.stage === 'preview'
+    ? 'Creating shape...'
+    : generationStatus.stage === 'refining'
+    ? 'Adding textures & materials...'
+    : '';
+
   return {
     ...generationStatus,
+    status: generationStatus.stage, // backward compat
+    taskId: generationStatus.refineTaskId || generationStatus.previewTaskId,
     startGeneration,
     saveModel,
     reset,
-    isGenerating: generationStatus.status === 'generating',
-    isComplete: generationStatus.status === 'succeeded',
-    hasFailed: generationStatus.status === 'failed',
+    stageLabel,
+    isGenerating: generationStatus.stage === 'preview' || generationStatus.stage === 'refining',
+    isComplete: generationStatus.stage === 'succeeded',
+    hasFailed: generationStatus.stage === 'failed',
   };
 }

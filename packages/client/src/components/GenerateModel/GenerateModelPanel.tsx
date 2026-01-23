@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useModelGeneration } from '../../hooks/useModelGeneration';
 import { useCarConfigStore } from '../../stores/carConfigStore';
 
@@ -9,9 +9,16 @@ interface GenerateModelPanelProps {
 export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
   const [prompt, setPrompt] = useState('');
   const [modelName, setModelName] = useState('');
-  const { startGeneration, saveModel, reset, progress, status, error, isGenerating, isComplete } =
+  const { startGeneration, saveModel, reset, progress, status, error, isGenerating, isComplete, stageLabel, suggestedName, enhancedPrompt } =
     useModelGeneration();
   const { setSelectedModelId, addGeneratedModel } = useCarConfigStore();
+
+  // Auto-fill model name with AI-suggested name when generation completes
+  useEffect(() => {
+    if (isComplete && suggestedName && !modelName) {
+      setModelName(suggestedName);
+    }
+  }, [isComplete, suggestedName, modelName]);
 
   const handleGenerate = () => {
     if (!prompt.trim()) return;
@@ -88,7 +95,7 @@ export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
             </button>
 
             <p className="text-xs text-white/40 text-center">
-              Generation typically takes 1-3 minutes
+              AI will enhance your prompt. Generation takes 3-5 minutes.
             </p>
           </div>
         )}
@@ -104,9 +111,21 @@ export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
                 </svg>
               </div>
               <h3 className="text-white font-medium mb-2">Generating your model...</h3>
-              <p className="text-white/60 text-sm mb-4">
-                {prompt.slice(0, 50)}...
-              </p>
+              {enhancedPrompt ? (
+                <p className="text-white/60 text-sm mb-2">
+                  <span className="text-white/40">AI enhanced: </span>
+                  {enhancedPrompt.slice(0, 80)}...
+                </p>
+              ) : (
+                <p className="text-white/60 text-sm mb-2">
+                  {prompt.slice(0, 50)}...
+                </p>
+              )}
+              {stageLabel && (
+                <p className="text-emerald-400 text-sm font-medium mb-2">
+                  {stageLabel}
+                </p>
+              )}
             </div>
 
             {/* Progress Bar */}

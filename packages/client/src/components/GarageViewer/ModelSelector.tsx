@@ -3,11 +3,13 @@ import { useCarConfigStore } from '../../stores/carConfigStore';
 import { CAR_DIRECTORY, getModelById, getMakeByModelId } from '../../config/models';
 
 export function ModelSelector() {
-  const { selectedModelId, setSelectedModelId } = useCarConfigStore();
+  const { selectedModelId, setSelectedModelId, generatedModels } = useCarConfigStore();
   const [isOpen, setIsOpen] = useState(false);
 
-  const selectedModel = getModelById(selectedModelId);
-  const selectedMake = getMakeByModelId(selectedModelId);
+  // Check if selected model is a generated one
+  const generatedModel = generatedModels.find((m) => m.id === selectedModelId);
+  const selectedModel = generatedModel || getModelById(selectedModelId);
+  const selectedMake = generatedModel ? { name: 'AI Generated' } : getMakeByModelId(selectedModelId);
 
   return (
     <div className="absolute top-4 left-4 z-10">
@@ -43,7 +45,45 @@ export function ModelSelector() {
             <div className="fixed inset-0" onClick={() => setIsOpen(false)} />
 
             {/* Menu */}
-            <div className="absolute top-full left-0 mt-2 min-w-[240px] bg-black/80 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-2xl">
+            <div className="absolute top-full left-0 mt-2 min-w-[240px] max-h-[400px] overflow-y-auto bg-black/80 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl">
+              {/* AI Generated Models */}
+              {generatedModels.length > 0 && (
+                <div>
+                  <div className="px-4 py-2 border-b border-white/5">
+                    <span className="text-[10px] text-emerald-400 uppercase tracking-wider font-semibold">
+                      AI Generated
+                    </span>
+                  </div>
+                  <div className="py-1">
+                    {generatedModels.map((model) => (
+                      <button
+                        key={model.id}
+                        onClick={() => {
+                          setSelectedModelId(model.id);
+                          setIsOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors ${
+                          selectedModelId === model.id ? 'bg-white/10' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                          </svg>
+                          <span className="text-sm text-white">{model.name}</span>
+                        </div>
+                        {selectedModelId === model.id && (
+                          <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Static Car Directory */}
               {CAR_DIRECTORY.map((make) => (
                 <div key={make.id}>
                   {/* Make Header */}

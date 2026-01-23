@@ -22,8 +22,11 @@ function getMaterialName(material: THREE.Material | THREE.Material[]): string {
 }
 
 export function CarModel({ scale = 1 }: CarModelProps) {
-  const { config, selectedModelId } = useCarConfigStore();
-  const modelConfig = getModelById(selectedModelId) || AVAILABLE_MODELS[0];
+  const { config, selectedModelId, generatedModels } = useCarConfigStore();
+
+  // Check generated models first, then static models
+  const generatedModel = generatedModels.find((m) => m.id === selectedModelId);
+  const modelConfig = generatedModel || getModelById(selectedModelId) || AVAILABLE_MODELS[0];
 
   const { scene } = useGLTF(modelConfig.path);
   const groupRef = useRef<THREE.Group>(null);

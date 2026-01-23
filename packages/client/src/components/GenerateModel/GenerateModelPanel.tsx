@@ -11,7 +11,7 @@ export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
   const [modelName, setModelName] = useState('');
   const { startGeneration, saveModel, reset, progress, status, error, isGenerating, isComplete } =
     useModelGeneration();
-  const { setSelectedModelId } = useCarConfigStore();
+  const { setSelectedModelId, addGeneratedModel } = useCarConfigStore();
 
   const handleGenerate = () => {
     if (!prompt.trim()) return;
@@ -22,7 +22,16 @@ export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
     const name = modelName.trim() || 'Generated Model';
     const config = await saveModel(name);
     if (config) {
-      // Add to store and select it
+      // Add to store's generated models list
+      addGeneratedModel({
+        id: config.id,
+        name: config.name,
+        path: config.path,
+        paintMaterials: config.paintMaterials || ['material'],
+        wheelMaterials: config.wheelMaterials || [],
+        isGenerated: true,
+      });
+      // Select the new model
       setSelectedModelId(config.id);
       onClose();
     }

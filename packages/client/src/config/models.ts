@@ -90,6 +90,19 @@ export const CAR_DIRECTORY: MakeConfig[] = [
       },
     ],
   },
+  {
+    id: 'ai-generated',
+    name: 'AI Generated',
+    models: [
+      {
+        id: 'porsche_custom_1769136395945',
+        name: 'Porsche Custom',
+        path: '/models/porsche_custom_1769136395945/model.glb',
+        paintMaterials: ['material'],
+        wheelMaterials: [],
+      },
+    ],
+  },
 ];
 
 // Flat list for backward compatibility

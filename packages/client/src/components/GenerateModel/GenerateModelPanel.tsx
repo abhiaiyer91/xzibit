@@ -27,7 +27,7 @@ export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
         id: config.id,
         name: config.name,
         path: config.path,
-        paintMaterials: config.paintMaterials || ['material'],
+        paintMaterials: config.paintMaterials || ['__all__'],
         wheelMaterials: config.wheelMaterials || [],
         isGenerated: true,
       });

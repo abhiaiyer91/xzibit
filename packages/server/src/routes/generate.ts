@@ -116,7 +116,7 @@ generate.post('/:taskId/save', async (c) => {
       id: modelId,
       name: body.name,
       path: `/models/generated/${modelId}/model.glb`,
-      paintMaterials: ['material'], // Generic - user may need to customize
+      paintMaterials: ['__all__'], // Apply to all meshes since Meshy models have no named materials
       wheelMaterials: [],
       make: 'AI Generated',
       isGenerated: true,

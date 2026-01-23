@@ -98,7 +98,7 @@ export const CAR_DIRECTORY: MakeConfig[] = [
         id: 'generated_porsche_custom_m9ypnz',
         name: 'Porsche Custom',
         path: '/models/generated/generated_porsche_custom_m9ypnz/model.glb',
-        paintMaterials: ['material'],
+        paintMaterials: ['__all__'],
         wheelMaterials: [],
       },
     ],

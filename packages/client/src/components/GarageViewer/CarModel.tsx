@@ -58,10 +58,12 @@ export function CarModel({ scale = 1 }: CarModelProps) {
         const matName = getMaterialName(child.material).toLowerCase();
 
         const matchesPaint = modelConfig.paintMaterials.some((p) => {
+          if (p === '__all__') return true; // Apply to all meshes
           if (p === '__empty__') return matName === '';
           return matName.includes(p.toLowerCase());
         });
         const matchesWheel = modelConfig.wheelMaterials.some((p) => {
+          if (p === '__all__') return true;
           if (p === '__empty__') return matName === '';
           return matName.includes(p.toLowerCase());
         });

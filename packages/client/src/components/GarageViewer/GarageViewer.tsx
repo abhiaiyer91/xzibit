@@ -1,8 +1,7 @@
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Suspense, ReactNode, useRef } from 'react';
+import { Suspense, ReactNode } from 'react';
 import { LoadingFallback } from './LoadingFallback';
-import { useCarConfigStore } from '../../stores/carConfigStore';
 
 interface GarageViewerProps {
   children?: ReactNode;
@@ -14,33 +13,6 @@ const DEFAULT_CAMERA = {
   near: 0.1,
   far: 100,
 };
-
-function CameraControls() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const controlsRef = useRef<any>(null);
-  const { carPosition } = useCarConfigStore();
-
-  useFrame(() => {
-    if (controlsRef.current) {
-      controlsRef.current.target.x = carPosition.x;
-      controlsRef.current.target.z = carPosition.z;
-      controlsRef.current.update();
-    }
-  });
-
-  return (
-    <OrbitControls
-      ref={controlsRef}
-      enableDamping
-      dampingFactor={0.05}
-      minPolarAngle={Math.PI / 6}
-      maxPolarAngle={Math.PI / 2.1}
-      minDistance={3}
-      maxDistance={12}
-      target={[carPosition.x, 0.5, carPosition.z]}
-    />
-  );
-}
 
 export function GarageViewer({ children }: GarageViewerProps) {
   return (
@@ -58,7 +30,19 @@ export function GarageViewer({ children }: GarageViewerProps) {
           {children}
         </Suspense>
 
-        <CameraControls />
+        <OrbitControls
+          enableDamping
+          dampingFactor={0.1}
+          rotateSpeed={0.8}
+          zoomSpeed={1.2}
+          panSpeed={0.8}
+          minPolarAngle={Math.PI / 8}
+          maxPolarAngle={Math.PI / 2}
+          minDistance={2}
+          maxDistance={15}
+          target={[0, 0.5, 0]}
+          enablePan={true}
+        />
       </Canvas>
     </div>
   );

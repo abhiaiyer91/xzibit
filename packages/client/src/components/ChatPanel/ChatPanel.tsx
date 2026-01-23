@@ -3,20 +3,22 @@ import { ChatInput } from './ChatInput';
 
 export function ChatPanel() {
   return (
-    <div className="w-96 h-screen bg-garage-surface border-l border-garage-border flex flex-col">
+    <div className="w-[420px] h-screen bg-garage-bg/95 backdrop-blur-xl border-l border-white/5 flex flex-col">
       {/* Header */}
-      <div className="p-5 border-b border-garage-border">
-        <h2 className="text-garage-text font-semibold text-lg">Design Assistant</h2>
-        <p className="text-garage-muted text-sm mt-0.5">Customize your Porsche 911</p>
+      <div className="px-6 py-5 border-b border-white/5">
+        <div className="flex items-center gap-3">
+          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <h2 className="text-white font-medium tracking-tight">Design Assistant</h2>
+        </div>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-garage-border scrollbar-track-transparent">
+      <div className="flex-1 overflow-y-auto">
         <MessageList />
       </div>
 
       {/* Input */}
-      <div className="p-4 border-t border-garage-border">
+      <div className="p-4 border-t border-white/5">
         <ChatInput />
       </div>
     </div>

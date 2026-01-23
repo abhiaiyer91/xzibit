@@ -21,25 +21,46 @@ export function ChatInput() {
   };
 
   return (
-    <div className="flex gap-3">
+    <div className="relative">
       <textarea
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Describe your dream Porsche..."
-        className="flex-1 bg-garage-bg border border-garage-border rounded-xl px-4 py-3 text-sm text-garage-text placeholder-garage-muted resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all duration-200"
-        rows={2}
+        placeholder="Describe your vision..."
+        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pr-12 text-sm text-white placeholder-white/30 resize-none focus:outline-none focus:border-white/20 focus:bg-white/[0.07] transition-all duration-200"
+        rows={1}
         disabled={isLoading}
       />
       <button
         onClick={handleSubmit}
         disabled={!input.trim() || isLoading}
-        className="px-5 py-3 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 self-end"
+        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-lg bg-white text-garage-bg hover:bg-white/90 disabled:opacity-30 disabled:hover:bg-white transition-all duration-200"
       >
         {isLoading ? (
-          <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="3"
+            />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            />
+          </svg>
         ) : (
-          'Send'
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M5 12h14M12 5l7 7-7 7"
+            />
+          </svg>
         )}
       </button>
     </div>

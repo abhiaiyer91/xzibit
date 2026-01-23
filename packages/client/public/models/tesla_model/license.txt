@@ -1,0 +1,8 @@
+Model Information:
+* title:	Tesla
+* source:	https://sketchfab.com/3d-models/tesla-1fe188e9ac67440f851acd12bc2c0bef
+* author:	Pasha (https://sketchfab.com/Pasha.)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

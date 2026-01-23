@@ -87,8 +87,28 @@ function parseConfigChanges(content: string): Partial<CarConfig> | null {
 }
 
 function extractMessage(content: string): string {
-  // Remove JSON block from message
-  return content.replace(/\{[\s\S]*"configChanges"[\s\S]*?\}/g, '').trim();
+  // Find and remove the configChanges JSON block
+  const startIndex = content.indexOf('{"configChanges"');
+  if (startIndex === -1) return content.trim();
+
+  // Find matching closing brace by counting depth
+  let depth = 0;
+  let endIndex = -1;
+  for (let i = startIndex; i < content.length; i++) {
+    if (content[i] === '{') depth++;
+    if (content[i] === '}') depth--;
+    if (depth === 0) {
+      endIndex = i + 1;
+      break;
+    }
+  }
+
+  if (endIndex === -1) return content.trim();
+
+  // Remove the JSON block and clean up
+  const before = content.slice(0, startIndex);
+  const after = content.slice(endIndex);
+  return (before + after).trim();
 }
 
 export async function chat(userMessage: string, currentConfig?: CarConfig): Promise<AgentResponse> {

@@ -9,7 +9,7 @@ interface GenerateModelPanelProps {
 export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
   const [prompt, setPrompt] = useState('');
   const [modelName, setModelName] = useState('');
-  const { startGeneration, saveModel, reset, progress, status, error, isGenerating, isComplete, stageLabel, suggestedName, enhancedPrompt } =
+  const { startGeneration, saveModel, reset, progress, status, error, isGenerating, isComplete, stageLabel, suggestedName } =
     useModelGeneration();
   const { setSelectedModelId, addGeneratedModel } = useCarConfigStore();
 
@@ -111,16 +111,9 @@ export function GenerateModelPanel({ onClose }: GenerateModelPanelProps) {
                 </svg>
               </div>
               <h3 className="text-white font-medium mb-2">Generating your model...</h3>
-              {enhancedPrompt ? (
-                <p className="text-white/60 text-sm mb-2">
-                  <span className="text-white/40">AI enhanced: </span>
-                  {enhancedPrompt.slice(0, 80)}...
-                </p>
-              ) : (
-                <p className="text-white/60 text-sm mb-2">
-                  {prompt.slice(0, 50)}...
-                </p>
-              )}
+              <p className="text-white/60 text-sm mb-2">
+                {prompt.slice(0, 60)}...
+              </p>
               {stageLabel && (
                 <p className="text-emerald-400 text-sm font-medium mb-2">
                   {stageLabel}

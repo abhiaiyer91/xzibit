@@ -132,7 +132,7 @@ generate.post('/workflow/:runId/save', async (c) => {
       id: modelId,
       name,
       path: modelUrl,
-      paintMaterials: ['__all__'],
+      paintMaterials: [],
       wheelMaterials: [],
       make: 'AI Generated',
       isGenerated: true,
@@ -148,6 +148,38 @@ generate.post('/workflow/:runId/save', async (c) => {
   } catch (error) {
     console.error('[Workflow] Save error:', error);
     return c.json({ error: 'Failed to save model' }, 500);
+  }
+});
+
+// Proxy model preview (to bypass CORS)
+generate.get('/workflow/:runId/preview', async (c) => {
+  try {
+    const runId = c.req.param('runId');
+    const run = workflowRuns.get(runId);
+
+    if (!run) {
+      return c.json({ error: 'Workflow run not found' }, 404);
+    }
+
+    if (run.status !== 'succeeded' || !run.result?.modelUrl) {
+      return c.json({ error: 'Model not ready' }, 400);
+    }
+
+    console.log('[Workflow] Proxying model preview for:', runId);
+
+    // Fetch the model from Meshy
+    const modelData = await meshyClient.downloadModel(run.result.modelUrl);
+
+    // Return the model with proper content type
+    return new Response(modelData, {
+      headers: {
+        'Content-Type': 'model/gltf-binary',
+        'Cache-Control': 'public, max-age=3600',
+      },
+    });
+  } catch (error) {
+    console.error('[Workflow] Preview proxy error:', error);
+    return c.json({ error: 'Failed to fetch model' }, 500);
   }
 });
 

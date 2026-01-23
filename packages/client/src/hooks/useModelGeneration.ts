@@ -72,11 +72,13 @@ export function useModelGeneration() {
       }));
 
       if (data.status === 'succeeded') {
+        // Use proxy URL to avoid CORS issues with Meshy CDN
+        const proxyUrl = `/api/generate/workflow/${runId}/preview`;
         setGenerationStatus((prev) => ({
           ...prev,
           stage: 'complete',
           progress: 100,
-          modelUrl: data.result?.modelUrl || null,
+          modelUrl: proxyUrl,
           suggestedName: data.result?.suggestedName || null,
         }));
         stopPolling();
